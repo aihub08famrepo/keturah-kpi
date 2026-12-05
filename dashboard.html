@@ -1,7 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Keturah · KPI Dashboard</title></head><body style="background:#eeece2;color:#332b20;font:16px Arial;padding:40px"><p id="status">Opening Keturah KPI…</p><script>
-fetch('./index.html',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Dashboard unavailable');return r.text();}).then(html=>{
+Promise.all([fetch('./index.html',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.text();}),fetch('./release.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();})]).then(([html,release])=>{
+window.KPIRelease=release;
 html=html.replace("frame.name='kpi-log-'+id;","frame.credentialless=true;frame.name='kpi-log-'+id;");
 html=html.replace("!host.endsWith('.script.googleusercontent.com')","!host.endsWith('.script.googleusercontent.com')&&!host.endsWith('-script.googleusercontent.com')");
+html=html.replace('opened(view=window){',"opened(view=window){const pub=view.document.createElement('p');pub.id='publication-version';pub.style.cssText='font-size:12px;color:#706650;margin:8px 0';pub.textContent='Version '+window.KPIRelease.id+' · Published '+window.KPIRelease.publicationDate;view.document.querySelector('header')?.append(pub);");
 document.open();document.write(html);document.close();
+async function checkUpdate(){try{const current=await fetch('./release.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json());if(current.id!==release.id&&!document.getElementById('publication-update')){const b=document.createElement('button');b.id='publication-update';b.textContent='Dashboard updated — refresh to view';b.style.cssText='position:fixed;top:12px;right:12px;width:auto;z-index:999999;padding:14px 20px;background:#806127;color:white;border:1px solid #d6ccb6;cursor:pointer';b.onclick=()=>location.reload();document.body.append(b);}}catch{}}
+setInterval(checkUpdate,60000);window.addEventListener('focus',checkUpdate);
 }).catch(()=>{document.getElementById('status').textContent='The dashboard could not be loaded. Please refresh and try again.';});
 </script></body></html>
