@@ -1,6 +1,12 @@
 {
-  "id": "2026.12.05.2",
+  "id": "2026.12.05.3",
   "publicationDate": "2026-12-05",
-  "dataSnapshot": "2026-12-03",
-  "description": "Live update detection test; project figures unchanged"
+  "dataSnapshot": "2026-12-05",
+  "description": "iConnect refresh: incoming, outgoing, and Townhouses/MU submittals; reviewer verification dates retained separately",
+  "payloadSha256": "39cee87eb9dfdca358fa88d314730afe412ee4f623a931c8ea59725acf57a7c1",
+  "counts": {
+    "incoming": 82,
+    "outgoing": 71,
+    "submittals": 1687
+  }
 }
