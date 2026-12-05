@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Keturah · KPI Dashboard</title></head><body style="background:#eeece2;color:#332b20;font:16px Arial;padding:40px"><p id="status">Opening Keturah KPI…</p><script>
 fetch('./index.html',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Dashboard unavailable');return r.text();}).then(html=>{
 html=html.replace("frame.name='kpi-log-'+id;","frame.credentialless=true;frame.name='kpi-log-'+id;");
+html=html.replace("!host.endsWith('.script.googleusercontent.com')","!host.endsWith('.script.googleusercontent.com')&&!host.endsWith('-script.googleusercontent.com')");
 document.open();document.write(html);document.close();
 }).catch(()=>{document.getElementById('status').textContent='The dashboard could not be loaded. Please refresh and try again.';});
 </script></body></html>
