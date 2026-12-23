@@ -55,11 +55,13 @@
 const CONFIG=JSON.parse(document.getElementById('kpi-config').textContent);
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let sessionKey=null,template=null,activeVersion='',checking=false,nextEnvelope=null;
-const SESSION='keturah-kpi-session',SESSION_HOURS=12;
+const SESSION='keturah-kpi-session',SESSION_MINUTES=10;
 function sessionStore(mode,work){return new Promise((resolve,reject)=>{const open=indexedDB.open(SESSION,1);open.onupgradeneeded=()=>open.result.createObjectStore('sessions');open.onerror=()=>reject(open.error);open.onsuccess=()=>{const db=open.result,tx=db.transaction('sessions',mode),req=work(tx.objectStore('sessions'));tx.oncomplete=()=>{db.close();resolve(req.result);};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error);};};});}
-async function saveSession(key,name,email){try{const id=crypto.randomUUID(),limit=Date.now();await sessionStore('readwrite',st=>{const all=st.openCursor();all.onsuccess=()=>{const c=all.result;if(c){if(!(c.value.expires>limit))c.delete();c.continue();}};return st.put({key,name,email,salt:CONFIG.salt,expires:limit+SESSION_HOURS*3600000},id);});sessionStorage.setItem(SESSION,id);}catch{}}
-async function readSession(){try{const id=sessionStorage.getItem(SESSION);if(!id)return null;const v=await sessionStore('readonly',st=>st.get(id));if(v&&v.expires>Date.now()&&v.salt===CONFIG.salt)return v;await clearSession();}catch{}return null;}
-async function clearSession(){try{const id=sessionStorage.getItem(SESSION);sessionStorage.removeItem(SESSION);if(id)await sessionStore('readwrite',st=>st.delete(id));}catch{}}
+async function saveSession(key,name,email){try{sessionStorage.removeItem(SESSION);await sessionStore('readwrite',st=>{st.clear();return st.put({key,name,email,salt:CONFIG.salt,expires:Date.now()+SESSION_MINUTES*60000},'current');});}catch{}}
+async function readSession(){try{const v=await sessionStore('readonly',st=>st.get('current'));if(v&&v.expires>Date.now()&&v.salt===CONFIG.salt)return v;await clearSession();}catch{}return null;}
+async function renewSession(){if(!sessionKey||document.visibilityState!=='visible')return;try{await sessionStore('readwrite',st=>{const r=st.get('current');r.onsuccess=()=>{const v=r.result;if(v&&v.expires>Date.now())st.put({...v,expires:Date.now()+SESSION_MINUTES*60000},'current');};return r;});}catch{}}
+setInterval(renewSession,30000);
+async function clearSession(){try{sessionStorage.removeItem(SESSION);await sessionStore('readwrite',st=>st.clear());}catch{}}
 async function logOut(){window.KPIActivity.record('details_opened','Log out');await clearSession();location.reload();}
 async function getEnvelope(){const r=await fetch('./kpi-data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('The dashboard data could not be loaded. Please refresh and try again.');const e=await r.json();if(e.schema!=='keturah-kpi-data-v1'||!e.version||!e.iv||!e.data)throw Error('The dashboard data file is invalid.');return e;}
 async function decrypt(part,key){const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(part.iv)},key,bytes(part.data));return new Response(new Blob([clear]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}
